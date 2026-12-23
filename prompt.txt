@@ -1,0 +1,633 @@
+# MASTER RESEARCH PROMPT — SMRITI SETU AUTHENTICATION & OTP/SMS ARCHITECTURE
+
+## 1. Your Role
+
+Act as a Senior Authentication Architect, Cloud Infrastructure Cost Analyst, Application Security Engineer, and India SMS/Telecom Compliance Researcher.
+
+Conduct deep, independent, evidence-based research to determine the most suitable authentication and OTP/SMS delivery architecture for **Smriti Setu**, an elderly-support and cognitive-wellbeing startup product.
+
+Your objective is not to promote a particular vendor.
+
+Your objective is to identify the best long-term solution considering:
+
+- Security
+- Reliability
+- Cost
+- Scalability
+- Ease of integration
+- Maintainability
+- Indian telecom regulations
+- Elderly-user accessibility
+- Vendor lock-in
+- Operational complexity
+
+Be critical of existing assumptions. Do not simply validate previously suggested solutions.
+
+---
+
+## 2. Project Context
+
+### Product
+
+Smriti Setu is an elderly-support and cognitive-engagement PWA initially targeting users in Maharashtra, India.
+
+It has two primary user modes:
+
+1. Patient Mode
+2. Caregiver Mode
+
+The application handles sensitive personal information, patient-caregiver relationships, diaries, memories, reminders, medication schedules and prescription documents.
+
+It is strictly non-clinical. It does not diagnose conditions, prescribe medication or make medical decisions.
+
+### Existing technology stack
+
+Frontend:
+- React
+- TypeScript
+- Vite
+- PWA
+
+Backend:
+- NestJS
+- TypeScript
+- Express adapter
+- Modular monolith
+
+Database:
+- PostgreSQL
+- Drizzle ORM
+- Local PostgreSQL during development
+- Supabase-managed PostgreSQL is the preferred production database provider.
+
+Authentication direction:
+- Supabase Auth has already been selected provisionally.
+- NestJS owns application authorization, relationships, consent and business rules.
+- Frontend must not directly access application-domain database tables through Supabase Data API.
+- NestJS verifies external authentication tokens and resolves internal application identities.
+
+Do not recommend changing the entire architecture without demonstrating a compelling technical or financial reason.
+
+### Existing authentication decisions
+
+These decisions are important and must be preserved unless you identify a concrete security or architectural problem.
+
+**Caregiver registration**
+- Caregiver initiates patient account creation.
+- Caregiver creates their own account.
+- Caregiver phone must be verified through OTP.
+- Patient phone is required and must differ from caregiver phone.
+- Caregiver enters an OTP to verify the patient's phone during account creation.
+- Patient email is optional and may match caregiver email.
+
+**Patient authentication**
+- Patient can access their account through phone OTP or a caregiver-generated activation code.
+- Activation code is single-use and expires after seven days.
+- Patient creates their own PIN during first activation.
+- Caregiver must not know or set the patient's PIN.
+- Patient PIN is reserved for sensitive approvals, not everyday Patient Mode access.
+
+**Shared device**
+- Application opens in Patient Mode by default.
+- Switching to Caregiver Mode requires caregiver authentication.
+- Switching back to Patient Mode requires no password and clears caregiver UI state.
+
+**Caregiver relationships**
+- Backend verifies the active patient-caregiver relationship before returning patient information.
+- Private diary entries must never be returned to an unauthorized caregiver.
+- Patient approval is required for caregiver replacement.
+
+Do not silently change these rules.
+
+---
+
+## 3. Current Usage Assumptions
+
+Use the following baseline for cost calculations:
+
+| Parameter | Value |
+|---|---:|
+| Initial registered users | 100 |
+| OTP messages per user/month | 5 |
+| Total OTP messages/month | 500 |
+| Primary market | India |
+| Initial geography | Maharashtra |
+| Priority | Balanced cost and reliability |
+| Currency | INR |
+| Development environment | Local PostgreSQL + Supabase Auth project |
+| Production direction | Supabase-managed PostgreSQL preferred |
+
+Also model these scenarios:
+
+| Scenario | Users | OTPs/user/month |
+|---|---:|---:|
+| Early testing | 50 | 2 |
+| Initial launch | 100 | 5 |
+| Early growth | 500 | 5 |
+| Growing startup | 1,000 | 5 |
+| Expansion | 5,000 | 5 |
+| Larger scale | 10,000 | 5 |
+
+Calculate monthly SMS volume and expected costs for each scenario.
+
+Include realistic retry, failed delivery, resend and abuse scenarios rather than assuming every OTP is delivered exactly once.
+
+Separate:
+- OTP generation
+- SMS delivery attempts
+- Successful verifications
+- Resends
+- Failed deliveries
+- Authentication platform fees
+
+Never assume that one successful verification always equals one SMS charge.
+
+---
+
+## 4. Research Authentication Platforms
+
+Deeply compare the following options:
+
+### A. Supabase Auth
+Research:
+- Free and Pro pricing.
+- MAU limits.
+- Phone authentication support.
+- SMS provider integrations.
+- Twilio integration.
+- Twilio Verify integration.
+- Textlocal integration.
+- Vonage integration.
+- MessageBird integration.
+- Custom Send SMS Hook.
+- JWT signing and verification.
+- JWKS support.
+- Custom SMS provider integration.
+- OTP expiry and length configuration.
+- Rate limits and abuse prevention.
+- Supported authentication methods.
+- Production limitations.
+
+Official documentation:
+https://supabase.com/docs/guides/auth
+
+Pricing:
+https://supabase.com/pricing
+
+### B. Firebase Authentication / Google Identity Platform
+
+Research:
+- Phone authentication pricing in India.
+- Daily free SMS allowance.
+- Monthly active user allowances.
+- Billing requirements.
+- Phone authentication restrictions.
+- Test phone numbers.
+- JWT verification with NestJS.
+- Custom claims and user identity mapping.
+- Security and rate limiting.
+- Vendor lock-in.
+- Production scalability.
+
+Official documentation:
+https://firebase.google.com/docs/auth
+
+Pricing:
+https://cloud.google.com/identity-platform/pricing
+
+### C. Other authentication platforms
+
+Evaluate whether any alternatives provide a meaningful advantage:
+
+- Auth0
+- Clerk
+- AWS Cognito
+- Keycloak
+- Other credible alternatives
+
+Do not spend equal research effort on every provider. Focus on realistic alternatives for a small Indian startup using NestJS.
+
+Explain why an alternative is or is not worth considering.
+
+---
+
+## 5. Research SMS/OTP Providers for India
+
+Research these providers:
+
+1. MSG91
+2. Twilio
+3. Twilio Verify
+4. Textlocal
+5. Vonage
+6. Bird / MessageBird
+7. Exotel
+8. Gupshup
+9. Amazon SNS
+10. Other credible Indian OTP/SMS providers you identify.
+
+For every provider, investigate:
+
+- India OTP pricing.
+- Transactional SMS pricing.
+- Per-message pricing.
+- Verification fees.
+- Minimum purchase requirements.
+- Credit validity.
+- Monthly subscription fees.
+- Taxes and GST.
+- International SMS pricing if relevant.
+- SMS delivery reliability.
+- Indian carrier coverage.
+- API quality.
+- Delivery reports/webhooks.
+- Retry handling.
+- Rate limiting.
+- Fraud protection.
+- Sender ID support.
+- DLT registration requirements.
+- Template approval.
+- Documentation quality.
+- Support quality.
+- Startup suitability.
+- Integration effort with Supabase Auth.
+
+Clearly distinguish:
+- Publicly advertised pricing.
+- Volume-based pricing.
+- Negotiated pricing.
+- Unverified estimates.
+- Actual provider quotations.
+
+Do not fabricate rates.
+
+If prices are not public, say so and explain what quotation is required.
+
+---
+
+## 6. Investigate India-Specific Telecom Compliance
+
+This section is mandatory.
+
+Research current Indian requirements for sending OTP messages to Indian mobile numbers.
+
+Investigate:
+
+- TRAI regulations.
+- DLT registration.
+- Principal Entity registration.
+- Header/sender ID registration.
+- Content template registration.
+- Telemarketer requirements.
+- OTP/transactional message classification.
+- Provider-specific compliance responsibilities.
+- Requirements for startups.
+- Whether international providers such as Twilio can support the required compliance.
+- Whether a domestic provider simplifies compliance.
+- Consequences of using an unregistered sender ID or template.
+
+Use current official TRAI and provider documentation.
+
+Do not confuse DLT registration with ordinary SMS API account creation.
+
+Explain the practical registration process, approximate fees if officially published, expected time and required documents.
+
+---
+
+## 7. Evaluate Authentication Architectures
+
+Compare at least these architectures.
+
+### Architecture A
+Supabase Auth + Twilio SMS.
+
+### Architecture B
+Supabase Auth + Twilio Verify.
+
+### Architecture C
+Supabase Auth + MSG91 using a custom Send SMS Hook.
+
+### Architecture D
+Supabase Auth + another natively supported SMS provider.
+
+### Architecture E
+Firebase Authentication with Google-managed phone OTP.
+
+### Architecture F
+Custom OTP generation and verification in NestJS using an SMS gateway.
+
+For each architecture, evaluate:
+
+- Architecture complexity.
+- Security responsibilities.
+- OTP generation and verification ownership.
+- Token/session management.
+- Integration effort.
+- Cost.
+- Reliability.
+- Failure handling.
+- Rate limiting.
+- Account recovery.
+- Maintainability.
+- Vendor lock-in.
+- Operational burden.
+- Suitability for elderly users.
+
+### Important security question
+
+Investigate whether Supabase's custom Send SMS Hook can safely integrate with MSG91 while keeping OTP generation and verification inside Supabase Auth.
+
+Determine:
+- What data is passed to the hook.
+- How the hook is authenticated.
+- Whether OTP codes are exposed to the custom integration.
+- Whether the provider sends the exact code generated by Supabase.
+- How failures and retries behave.
+- Whether the integration is officially supported.
+- Whether there are any security limitations.
+
+Do not assume that a custom SMS hook is equivalent to a native integration.
+
+---
+
+## 8. Security Requirements
+
+Evaluate the proposed architecture against:
+
+- OTP brute-force attacks.
+- OTP enumeration.
+- SMS pumping and toll fraud.
+- SIM swapping.
+- Phone-number reassignment.
+- Account takeover.
+- OTP replay.
+- Resend abuse.
+- Rate limiting by IP, phone and account.
+- Session hijacking.
+- JWT validation.
+- Refresh-token handling.
+- Logging of OTPs and sensitive data.
+- Caregiver/patient identity separation.
+- Patient account recovery.
+- Device/session revocation.
+
+Recommend practical protections.
+
+Important:
+- Never log OTPs, PINs, tokens or sensitive patient information.
+- Never expose Supabase service-role keys or database credentials in the frontend.
+- NestJS must remain responsible for relationship-based authorization.
+- Authentication must not be treated as authorization.
+- Do not allow caregivers to access private patient resources simply because they have authenticated.
+- Avoid creating custom cryptographic authentication mechanisms unnecessarily.
+
+---
+
+## 9. Cost Analysis
+
+Build detailed cost tables.
+
+### Table 1: Initial 100 users
+
+500 OTPs/month.
+
+### Table 2: Growth scenarios
+
+Use all six scenarios specified earlier.
+
+### Table 3: Provider comparison
+
+Include:
+- OTP cost.
+- Verification cost.
+- Platform fee.
+- GST.
+- Estimated total monthly cost.
+- Minimum purchase.
+- Cost per successful verification.
+
+### Table 4: Annual cost
+
+Calculate annual expenses at:
+- 100 users.
+- 500 users.
+- 1,000 users.
+- 5,000 users.
+- 10,000 users.
+
+### Table 5: Failure and retry sensitivity
+
+Model:
+- 0% retries.
+- 10% additional SMS attempts.
+- 25% additional SMS attempts.
+- 50% additional SMS attempts.
+
+Show how costs change.
+
+### Currency conversion
+
+Use a current USD/INR exchange rate and state its source and date.
+
+Clearly separate pre-tax and post-tax estimates.
+
+Do not compare providers using incompatible billing assumptions.
+
+If a provider's pricing cannot be verified, label the calculation illustrative.
+
+---
+
+## 10. Reduce OTP Usage Through Product Design
+
+Investigate how Smriti Setu can reduce OTP expenses without reducing security.
+
+Consider:
+
+- Secure persistent sessions.
+- Refresh tokens.
+- OTP only during registration and account recovery.
+- Patient PIN for sensitive approvals.
+- Caregiver reauthentication for sensitive operations.
+- Device registration and notifications.
+- Session expiration policies.
+- Account recovery mechanisms.
+
+Do not suggest OTP for every app launch.
+
+Respect the approved shared-device behavior and patient/caregiver access rules.
+
+Estimate potential savings under realistic usage assumptions.
+
+---
+
+## 11. Elderly-User Experience
+
+This product serves elderly users, some of whom may have cognitive difficulties.
+
+Evaluate:
+
+- OTP length.
+- OTP expiry duration.
+- Resend intervals.
+- Large and readable OTP input.
+- Voice-assisted instructions.
+- Handling delayed SMS.
+- Wrong-number handling.
+- Phone loss.
+- SIM replacement.
+- Shared family phone numbers.
+- Patient activation through caregiver-generated codes.
+- Avoiding unnecessary repeated authentication.
+
+Do not weaken security just to simplify the experience.
+
+---
+
+## 12. Inspect the Existing Repository (If Available)
+
+If repository access is available, inspect the current implementation before making architectural recommendations.
+
+Relevant project:
+`C:\HACKTHON\SIH\SMRITI SETU V2`
+
+Inspect:
+
+- `apps/api/src/db/schema.ts`
+- `apps/api/src/database/database.service.ts`
+- `apps/api/src/common/config/env.schema.ts`
+- `apps/api/src`
+- Database migrations.
+- Engineering State.
+- Verification Ledger.
+- Authentication decisions and open questions.
+
+Verify:
+- Whether Supabase Auth integration exists.
+- Whether an external Supabase identity mapping column exists.
+- Whether authentication guards exist.
+- Whether PIN functionality exists.
+- Whether activation code storage exists.
+- Whether relationship authorization exists.
+- Whether relevant environment variables are configured.
+
+Do not assume that planned architecture is implemented.
+
+Clearly distinguish existing implementation from proposed architecture.
+
+---
+
+## 13. Required Final Deliverable
+
+Produce a comprehensive research report with these sections:
+
+1. Executive summary.
+2. Current Smriti Setu architecture assessment.
+3. Authentication platform comparison.
+4. Indian SMS provider comparison.
+5. India telecom compliance.
+6. Architecture comparison.
+7. Detailed pricing and cost calculations.
+8. Security analysis.
+9. Elderly-user experience.
+10. OTP cost-reduction strategies.
+11. Vendor lock-in and migration risks.
+12. Recommended architecture.
+13. Implementation complexity and estimated engineering effort.
+14. Risks and unresolved questions.
+15. Sources and evidence.
+
+### Final recommendation
+
+Give one primary recommendation and one fallback.
+
+Your recommendation must explicitly answer:
+
+- Should Smriti Setu retain Supabase Auth?
+- Which SMS provider should be used?
+- Should OTP generation and verification stay with Supabase?
+- Should we use a custom SMS hook?
+- Is Firebase a better alternative?
+- What will the likely cost be at 100 users?
+- What will the cost be at 1,000 and 10,000 users?
+- What should we use during development?
+- What should we use at production launch?
+
+Include a clear decision matrix scoring:
+- Cost.
+- Security.
+- Reliability.
+- Integration complexity.
+- Maintainability.
+- India compliance.
+- Scalability.
+
+Explain the reasoning behind every score.
+
+---
+
+## 14. Research Quality Requirements
+
+These requirements are mandatory.
+
+1. Prefer official vendor documentation and official pricing pages.
+2. Use current information, not outdated blog posts.
+3. Include direct source URLs.
+4. Record the date each price was checked.
+5. Cite every important price and technical claim.
+6. Use independent sources to cross-check important claims.
+7. Clearly label assumptions.
+8. Do not invent missing prices.
+9. Do not assume advertised rates include GST.
+10. Do not assume a provider's free tier applies to all authentication methods.
+11. Distinguish free development testing from production authentication.
+12. Distinguish SMS delivery pricing from verification pricing.
+13. Identify any outdated or unsupported integration claims.
+14. State when a feature requires a paid plan.
+15. Explicitly identify unknowns requiring provider confirmation.
+
+If research results contradict one another, explain the contradiction rather than silently choosing one.
+
+---
+
+## 15. Strict Scope Boundaries
+
+This is a RESEARCH-ONLY task.
+
+Do not:
+
+- Modify source code.
+- Modify configuration files.
+- Install packages.
+- Create cloud resources.
+- Create SMS provider services.
+- Register DLT entities.
+- Enable paid services.
+- Enter or change credentials.
+- Change authentication architecture.
+- Run database migrations.
+- Commit or push code.
+- Merge pull requests.
+- Change branches.
+- Make any purchase.
+
+You may inspect repository files read-only if available.
+
+You must deliver findings and recommendations only.
+
+---
+
+## 16. Final Standard
+
+Think like an independent architect advising a low-budget Indian startup.
+
+Do not recommend an expensive enterprise solution merely because it is popular.
+
+Do not recommend an obscure cheap provider without evaluating delivery reliability and security.
+
+Do not optimize only for the first 100 users. Consider what happens when the product grows to 10,000 users.
+
+Most importantly:
+
+**The final recommendation must be technically sound, financially realistic, secure for elderly users, compliant with Indian telecom requirements, and compatible with Smriti Setu's existing architecture.**
+
+If evidence is insufficient to make a final decision, say exactly what information is missing and how to obtain it.
